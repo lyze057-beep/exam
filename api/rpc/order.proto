@@ -1,0 +1,63 @@
+syntax = "proto3";
+package proto;
+
+option go_package = "./";
+
+message CreateOrderReq {
+  string request_id = 1; // 幂等请求ID
+  int64 passenger_id = 2;
+  string from = 3;
+  string to = 4;
+}
+
+message CreateOrderResp {
+  int64 order_id = 1;
+  string order_no = 2;
+  int32 code = 3;
+  string message = 4;
+}
+
+message CancelOrderReq {
+  int64 order_id = 1;
+  int64 passenger_id = 2;
+}
+
+message CancelOrderResp {
+  int32 code = 1;
+  string message = 2;
+}
+
+message GetOrderReq {
+  int64 order_id = 1;
+}
+
+message GetOrderResp {
+  int32 code = 1;
+  string message = 2;
+  int64 order_id = 3;
+  string order_no = 4;
+  int64 passenger_id = 5;
+  int64 driver_id = 6;
+  string from = 7;
+  string to = 8;
+  int64 fare_cents = 9;
+  string status = 10;
+}
+
+message GetCurrentTripReq {
+  int64 passenger_id = 1;
+}
+
+message GetCurrentTripResp {
+  int32 code = 1;
+  string message = 2;
+  int64 order_id = 3;
+  string status = 4;
+}
+
+service OrderService {
+  rpc CreateOrder(CreateOrderReq) returns (CreateOrderResp);
+  rpc CancelOrder(CancelOrderReq) returns (CancelOrderResp);
+  rpc GetOrder(GetOrderReq) returns (GetOrderResp);
+  rpc GetCurrentTrip(GetCurrentTripReq) returns (GetCurrentTripResp);
+}

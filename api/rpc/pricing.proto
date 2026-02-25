@@ -1,0 +1,151 @@
+syntax = "proto3";
+
+package rpc;
+
+option go_package = "./;rpc";
+
+// PricingService 价格计算服务
+service PricingService {
+  // 预估价格
+  rpc EstimatePrice(EstimatePriceReq) returns (EstimatePriceResp);
+  
+  // 计算最终价格（包含优惠券）
+  rpc CalculateFinalPrice(CalculateFinalPriceReq) returns (CalculateFinalPriceResp);
+  
+  // 获取价格明细
+  rpc GetPriceBreakdown(GetPriceBreakdownReq) returns (GetPriceBreakdownResp);
+  
+  // 获取可用优惠券
+  rpc GetAvailableCoupons(GetAvailableCouponsReq) returns (GetAvailableCouponsResp);
+  
+  // 获取当前动态调价倍数
+  rpc GetCurrentMultiplier(GetCurrentMultiplierReq) returns (GetCurrentMultiplierResp);
+}
+
+// PricingFactors 定价因素
+message PricingFactors {
+  double distance = 1;        // 距离（公里）
+  int32 duration = 2;         // 预计时长（分钟）
+  string city_code = 3;       // 城市代码
+  string vehicle_type = 4;    // 车型
+  int64 order_time = 5;       // 下单时间（Unix时间戳）
+  double demand_level = 6;    // 需求水平
+  double supply_level = 7;    // 供给水平
+}
+
+// PriceEstimate 价格预估
+message PriceEstimate {
+  double base_fare = 1;         // 起步价
+  double distance_fare = 2;     // 里程费
+  double time_fare = 3;         // 时长费
+  double night_surcharge = 4;   // 夜间附加费
+  double peak_surcharge = 5;    // 高峰附加费
+  double dynamic_price = 6;     // 动态调价
+  double subtotal = 7;          // 小计
+  double discount = 8;          // 优惠金额
+  double total_fare = 9;        // 总计
+  string currency = 10;         // 货币单位
+}
+
+// PriceItem 价格项
+message PriceItem {
+  string name = 1;
+  double amount = 2;
+  string type = 3;  // positive: 正项, negative: 负项(优惠)
+}
+
+// PriceBreakdown 价格明细
+message PriceBreakdown {
+  repeated PriceItem items = 1;
+}
+
+// Coupon 优惠券信息
+message Coupon {
+  int64 id = 1;
+  string code = 2;
+  string name = 3;
+  string type = 4;              // discount: 折扣, fixed: 固定金额
+  double value = 5;             // 优惠值
+  double min_order_amount = 6;  // 最低订单金额
+  double max_discount = 7;      // 最大优惠金额
+  int64 start_time = 8;
+  int64 end_time = 9;
+  string status = 10;
+}
+
+// UserCoupon 用户优惠券
+message UserCoupon {
+  int64 id = 1;
+  int64 user_id = 2;
+  int64 coupon_id = 3;
+  Coupon coupon = 4;
+  string status = 5;
+  int64 order_id = 6;
+  int64 used_at = 7;
+  int64 expire_at = 8;
+}
+
+// EstimatePriceReq 预估价格请求
+message EstimatePriceReq {
+  PricingFactors factors = 1;
+}
+
+// EstimatePriceResp 预估价格响应
+message EstimatePriceResp {
+  int32 code = 1;
+  string message = 2;
+  PriceEstimate estimate = 3;
+}
+
+// CalculateFinalPriceReq 计算最终价格请求
+message CalculateFinalPriceReq {
+  PricingFactors factors = 1;
+  int64 user_coupon_id = 2;  // 可选，用户优惠券ID
+}
+
+// CalculateFinalPriceResp 计算最终价格响应
+message CalculateFinalPriceResp {
+  int32 code = 1;
+  string message = 2;
+  PriceEstimate estimate = 3;
+}
+
+// GetPriceBreakdownReq 获取价格明细请求
+message GetPriceBreakdownReq {
+  PriceEstimate estimate = 1;
+}
+
+// GetPriceBreakdownResp 获取价格明细响应
+message GetPriceBreakdownResp {
+  int32 code = 1;
+  string message = 2;
+  PriceBreakdown breakdown = 3;
+}
+
+// GetAvailableCouponsReq 获取可用优惠券请求
+message GetAvailableCouponsReq {
+  int64 user_id = 1;
+  double order_amount = 2;
+  string city_code = 3;
+  string vehicle_type = 4;
+}
+
+// GetAvailableCouponsResp 获取可用优惠券响应
+message GetAvailableCouponsResp {
+  int32 code = 1;
+  string message = 2;
+  repeated UserCoupon coupons = 3;
+}
+
+// GetCurrentMultiplierReq 获取当前动态调价倍数请求
+message GetCurrentMultiplierReq {
+  string city_code = 1;
+  string vehicle_type = 2;
+}
+
+// GetCurrentMultiplierResp 获取当前动态调价倍数响应
+message GetCurrentMultiplierResp {
+  int32 code = 1;
+  string message = 2;
+  double multiplier = 3;
+}

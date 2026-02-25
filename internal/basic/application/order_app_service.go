@@ -128,3 +128,125 @@ func (s *OrderAppService) GetCurrentTrip(ctx context.Context, passengerID int64)
 	}
 	return nil, nil
 }
+
+// AcceptOrder 司机接单
+func (s *OrderAppService) AcceptOrder(ctx context.Context, orderID, driverID int64) error {
+	o, err := s.repo.GetByID(ctx, orderID)
+	if err != nil {
+		return err
+	}
+	if o == nil {
+		return errors.New("order not found")
+	}
+	if o.Status != domain.OrderStatusPending {
+		return errors.New("order is not pending")
+	}
+
+	o.DriverID = driverID
+	o.Status = domain.OrderStatusAccepted
+	o.UpdatedAt = time.Now()
+
+	if err := s.repo.Update(ctx, o); err != nil {
+		return err
+	}
+	_ = s.cache.SetOrder(ctx, o)
+	return nil
+}
+
+// ArrivePickup 司机到达接驾地点
+func (s *OrderAppService) ArrivePickup(ctx context.Context, orderID, driverID int64) error {
+	o, err := s.repo.GetByID(ctx, orderID)
+	if err != nil {
+		return err
+	}
+	if o == nil {
+		return errors.New("order not found")
+	}
+	if o.DriverID != driverID {
+		return errors.New("permission denied")
+	}
+	if o.Status != domain.OrderStatusAccepted {
+		return errors.New("order is not accepted")
+	}
+
+	o.Status = domain.OrderStatusArriving
+	o.UpdatedAt = time.Now()
+
+	if err := s.repo.Update(ctx, o); err != nil {
+		return err
+	}
+	_ = s.cache.SetOrder(ctx, o)
+	return nil
+}
+
+// StartTrip 开始行程
+func (s *OrderAppService) StartTrip(ctx context.Context, orderID, driverID int64) error {
+	o, err := s.repo.GetByID(ctx, orderID)
+	if err != nil {
+		return err
+	}
+	if o == nil {
+		return errors.New("order not found")
+	}
+	if o.DriverID != driverID {
+		return errors.New("permission denied")
+	}
+	if o.Status != domain.OrderStatusArriving {
+		return errors.New("driver has not arrived")
+	}
+
+	o.Status = domain.OrderStatusOnTrip
+	o.UpdatedAt = time.Now()
+
+	if err := s.repo.Update(ctx, o); err != nil {
+		return err
+	}
+	_ = s.cache.SetOrder(ctx, o)
+	return nil
+}
+
+// CompleteOrder 完成订单
+func (s *OrderAppService) CompleteOrder(ctx context.Context, orderID, driverID int64) error {
+	o, err := s.repo.GetByID(ctx, orderID)
+	if err != nil {
+		return err
+	}
+	if o == nil {
+		return errors.New("order not found")
+	}
+	if o.DriverID != driverID {
+		return errors.New("permission denied")
+	}
+	if o.Status != domain.OrderStatusOnTrip {
+		return errors.New("trip has not started")
+	}
+
+	o.Status = domain.OrderStatusCompleted
+	o.UpdatedAt = time.Now()
+
+	if err := s.repo.Update(ctx, o); err != nil {
+		return err
+	}
+	_ = s.cache.SetOrder(ctx, o)
+	return nil
+}
+
+// UpdateOrderStatus 更新订单状态（通用方法）
+func (s *OrderAppService) UpdateOrderStatus(ctx context.Context, orderID int64, status domain.OrderStatus) error {
+	o, err := s.repo.GetByID(ctx, orderID)
+	if err != nil {
+		return err
+	}
+	if o == nil {
+		return errors.New("order not found")
+	}
+
+	o.Status = status
+	o.UpdatedAt = time.Now()
+
+	if err := s.repo.Update(ctx, o); err != nil {
+		return err
+	}
+	_ = s.cache.SetOrder(ctx, o)
+	return nil
+}

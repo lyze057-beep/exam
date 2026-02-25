@@ -1,11 +1,12 @@
 package server
 
 import (
+	"6/work/exam/internal/basic/application"
 	"context"
 	"fmt"
 
 	"6/work/exam/api/rpc"
-	"6/work/exam/internal/basic/application"
+
 	cachepkg "6/work/exam/internal/basic/infrastructure/cache"
 	repo "6/work/exam/internal/basic/infrastructure/repository"
 

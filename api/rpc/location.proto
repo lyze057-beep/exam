@@ -1,0 +1,214 @@
+syntax = "proto3";
+
+package rpc;
+
+option go_package = "./;rpc";
+
+// LocationService 地理位置服务
+service LocationService {
+  // 更新司机位置
+  rpc UpdateDriverLocation(UpdateDriverLocationReq) returns (UpdateDriverLocationResp);
+  
+  // 获取司机位置
+  rpc GetDriverLocation(GetDriverLocationReq) returns (GetDriverLocationResp);
+  
+  // 查找附近司机
+  rpc FindNearbyDrivers(FindNearbyDriversReq) returns (FindNearbyDriversResp);
+  
+  // 计算路径
+  rpc CalculateRoute(CalculateRouteReq) returns (CalculateRouteResp);
+  
+  // 预估到达时间
+  rpc EstimateArrivalTime(EstimateArrivalTimeReq) returns (EstimateArrivalTimeResp);
+  
+  // 地址解析
+  rpc GeocodeAddress(GeocodeAddressReq) returns (GeocodeAddressResp);
+  
+  // 坐标解析
+  rpc ReverseGeocode(ReverseGeocodeReq) returns (ReverseGeocodeResp);
+  
+  // 搜索附近POI
+  rpc SearchNearbyPOI(SearchNearbyPOIReq) returns (SearchNearbyPOIResp);
+  
+  // 获取最佳上车点
+  rpc GetOptimalPickupPoint(GetOptimalPickupPointReq) returns (GetOptimalPickupPointResp);
+}
+
+// Location 位置信息
+message Location {
+  double latitude = 1;
+  double longitude = 2;
+  double accuracy = 3;
+  double altitude = 4;
+  double speed = 5;
+  double direction = 6;
+  int64 timestamp = 7;
+  string source = 8;
+}
+
+// DriverLocation 司机位置
+message DriverLocation {
+  string driver_id = 1;
+  Location location = 2;
+  string status = 3;
+  int64 order_id = 4;
+  int64 updated_at = 5;
+}
+
+// UpdateDriverLocationReq 更新司机位置请求
+message UpdateDriverLocationReq {
+  string driver_id = 1;
+  Location location = 2;
+}
+
+// UpdateDriverLocationResp 更新司机位置响应
+message UpdateDriverLocationResp {
+  int32 code = 1;
+  string message = 2;
+}
+
+// GetDriverLocationReq 获取司机位置请求
+message GetDriverLocationReq {
+  string driver_id = 1;
+}
+
+// GetDriverLocationResp 获取司机位置响应
+message GetDriverLocationResp {
+  int32 code = 1;
+  string message = 2;
+  DriverLocation driver_location = 3;
+}
+
+// FindNearbyDriversReq 查找附近司机请求
+message FindNearbyDriversReq {
+  double latitude = 1;
+  double longitude = 2;
+  double radius = 3;  // 搜索半径（米）
+  int32 limit = 4;    // 返回数量限制
+}
+
+// FindNearbyDriversResp 查找附近司机响应
+message FindNearbyDriversResp {
+  int32 code = 1;
+  string message = 2;
+  repeated DriverLocation drivers = 3;
+}
+
+// RoutePoint 路径点
+message RoutePoint {
+  double latitude = 1;
+  double longitude = 2;
+  double distance = 3;  // 从起点开始的距离（米）
+  int32 duration = 4;   // 从起点开始的时间（秒）
+}
+
+// Route 路径信息
+message Route {
+  repeated RoutePoint points = 1;
+  double total_distance = 2;
+  int32 total_duration = 3;
+  string polyline = 4;
+}
+
+// CalculateRouteReq 计算路径请求
+message CalculateRouteReq {
+  double from_lat = 1;
+  double from_lon = 2;
+  double to_lat = 3;
+  double to_lon = 4;
+}
+
+// CalculateRouteResp 计算路径响应
+message CalculateRouteResp {
+  int32 code = 1;
+  string message = 2;
+  Route route = 3;
+}
+
+// EstimateArrivalTimeReq 预估到达时间请求
+message EstimateArrivalTimeReq {
+  double driver_lat = 1;
+  double driver_lon = 2;
+  double pickup_lat = 3;
+  double pickup_lon = 4;
+}
+
+// EstimateArrivalTimeResp 预估到达时间响应
+message EstimateArrivalTimeResp {
+  int32 code = 1;
+  string message = 2;
+  int64 estimated_arrival_time = 3;  // Unix时间戳
+  int32 duration_seconds = 4;        // 预计耗时（秒）
+}
+
+// GeocodeAddressReq 地址解析请求
+message GeocodeAddressReq {
+  string address = 1;
+}
+
+// GeocodeResult 地理编码结果
+message GeocodeResult {
+  string address = 1;
+  string city = 2;
+  string district = 3;
+  string street = 4;
+  Location location = 5;
+}
+
+// GeocodeAddressResp 地址解析响应
+message GeocodeAddressResp {
+  int32 code = 1;
+  string message = 2;
+  GeocodeResult result = 3;
+}
+
+// ReverseGeocodeReq 坐标解析请求
+message ReverseGeocodeReq {
+  double latitude = 1;
+  double longitude = 2;
+}
+
+// ReverseGeocodeResp 坐标解析响应
+message ReverseGeocodeResp {
+  int32 code = 1;
+  string message = 2;
+  GeocodeResult result = 3;
+}
+
+// POI 兴趣点
+message POI {
+  string id = 1;
+  string name = 2;
+  string address = 3;
+  Location location = 4;
+  string category = 5;
+  double distance = 6;
+}
+
+// SearchNearbyPOIReq 搜索附近POI请求
+message SearchNearbyPOIReq {
+  double latitude = 1;
+  double longitude = 2;
+  string keyword = 3;
+  double radius = 4;
+}
+
+// SearchNearbyPOIResp 搜索附近POI响应
+message SearchNearbyPOIResp {
+  int32 code = 1;
+  string message = 2;
+  repeated POI pois = 3;
+}
+
+// GetOptimalPickupPointReq 获取最佳上车点请求
+message GetOptimalPickupPointReq {
+  double latitude = 1;
+  double longitude = 2;
+}
+
+// GetOptimalPickupPointResp 获取最佳上车点响应
+message GetOptimalPickupPointResp {
+  int32 code = 1;
+  string message = 2;
+  POI pickup_point = 3;
+}

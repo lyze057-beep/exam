@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.4.0
 // - protoc             v3.19.4
-// source: api/rpc/order.proto
+// source: order.proto
 
 package rpc
 
@@ -29,9 +29,20 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type OrderServiceClient interface {
+	// CreateOrder: 创建一条新的实时出行订单。
+	// - 支持基于 `request_id` 的幂等（避免重复下单）。
+	// - 返回创建成功的 `order_id` 和 `order_no`，以及状态码/消息。
 	CreateOrder(ctx context.Context, in *CreateOrderReq, opts ...grpc.CallOption) (*CreateOrderResp, error)
+	// CancelOrder: 取消指定订单。
+	// - 只有订单所有者（passenger_id）或符合取消条件时允许取消。
+	// - 返回操作结果的状态码与信息。
 	CancelOrder(ctx context.Context, in *CancelOrderReq, opts ...grpc.CallOption) (*CancelOrderResp, error)
+	// GetOrder: 查询指定订单的详细信息。
+	// - 通过 `order_id` 获取订单详情（包括乘客、司机、费用、状态等）。
+	// - 返回结果包含 `code`/`message` 以及订单字段。
 	GetOrder(ctx context.Context, in *GetOrderReq, opts ...grpc.CallOption) (*GetOrderResp, error)
+	// GetCurrentTrip: 获取乘客当前正在进行的行程（若有）。
+	// - 返回当前活跃订单的 `order_id` 与 `status`，否则返回未找到的响应。
 	GetCurrentTrip(ctx context.Context, in *GetCurrentTripReq, opts ...grpc.CallOption) (*GetCurrentTripResp, error)
 }
 
@@ -87,9 +98,20 @@ func (c *orderServiceClient) GetCurrentTrip(ctx context.Context, in *GetCurrentT
 // All implementations must embed UnimplementedOrderServiceServer
 // for forward compatibility
 type OrderServiceServer interface {
+	// CreateOrder: 创建一条新的实时出行订单。
+	// - 支持基于 `request_id` 的幂等（避免重复下单）。
+	// - 返回创建成功的 `order_id` 和 `order_no`，以及状态码/消息。
 	CreateOrder(context.Context, *CreateOrderReq) (*CreateOrderResp, error)
+	// CancelOrder: 取消指定订单。
+	// - 只有订单所有者（passenger_id）或符合取消条件时允许取消。
+	// - 返回操作结果的状态码与信息。
 	CancelOrder(context.Context, *CancelOrderReq) (*CancelOrderResp, error)
+	// GetOrder: 查询指定订单的详细信息。
+	// - 通过 `order_id` 获取订单详情（包括乘客、司机、费用、状态等）。
+	// - 返回结果包含 `code`/`message` 以及订单字段。
 	GetOrder(context.Context, *GetOrderReq) (*GetOrderResp, error)
+	// GetCurrentTrip: 获取乘客当前正在进行的行程（若有）。
+	// - 返回当前活跃订单的 `order_id` 与 `status`，否则返回未找到的响应。
 	GetCurrentTrip(context.Context, *GetCurrentTripReq) (*GetCurrentTripResp, error)
 	mustEmbedUnimplementedOrderServiceServer()
 }
@@ -220,5 +242,5 @@ var OrderService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "api/rpc/order.proto",
+	Metadata: "order.proto",
 }

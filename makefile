@@ -9,7 +9,7 @@ BINARY_NAME = basic
 # 构建目标
 build:
 	@echo "Building project..."
-	@mkdir -p $(OUTPUT_DIR)
+	@if not exist "$(OUTPUT_DIR)" mkdir "$(OUTPUT_DIR)"
 	@go build -o $(OUTPUT_DIR)/$(BINARY_NAME) cmd/basic/main.go
 	@echo "Build completed: $(OUTPUT_DIR)/$(BINARY_NAME)"
 
@@ -33,7 +33,7 @@ test:
 # 生成 protobuf 代码目标
 proto:
 	@echo "Generating protobuf code..."
-	@protoc --go_out=. --go-grpc_out=. api/rpc/rpc.proto
+	@cd api/rpc && protoc --go_out=. --go_opt=paths=source_relative --go-grpc_out=. --go-grpc_opt=paths=source_relative *.proto
 	@echo "Protobuf code generated successfully"
 
 # 帮助目标

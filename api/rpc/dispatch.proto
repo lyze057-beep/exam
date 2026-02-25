@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package dispatch;
+
+option go_package = "./;rpc";
+
+// DispatchService 派单服务
+service DispatchService {
+  // 派发订单
+  rpc DispatchOrder(DispatchOrderRequest) returns (DispatchOrderResponse);
+  
+  // 取消派单
+  rpc CancelDispatch(CancelDispatchRequest) returns (CancelDispatchResponse);
+  
+  // 获取预估到达时间
+  rpc GetEstimatedArrivalTime(GetEstimatedArrivalTimeRequest) returns (GetEstimatedArrivalTimeResponse);
+  
+  // 获取预估价格
+  rpc GetEstimatedPrice(GetEstimatedPriceRequest) returns (GetEstimatedPriceResponse);
+}
+
+// DispatchOrderRequest 派单请求
+message DispatchOrderRequest {
+  int64 order_id = 1;
+  int64 passenger_id = 2;
+  double from_lat = 3;
+  double from_lng = 4;
+  double to_lat = 5;
+  double to_lng = 6;
+}
+
+message DispatchOrderResponse {
+  int32 code = 1;
+  string message = 2;
+  bool success = 3;
+  int64 driver_id = 4;
+  int64 order_id = 5;
+}
+
+// CancelDispatchRequest 取消派单请求
+message CancelDispatchRequest {
+  int64 order_id = 1;
+}
+
+message CancelDispatchResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// GetEstimatedArrivalTimeRequest 获取预估到达时间请求
+message GetEstimatedArrivalTimeRequest {
+  double distance = 1; // 距离（公里）
+}
+
+message GetEstimatedArrivalTimeResponse {
+  int32 code = 1;
+  string message = 2;
+  int32 estimated_minutes = 3; // 预估分钟数
+}
+
+// GetEstimatedPriceRequest 获取预估价格请求
+message GetEstimatedPriceRequest {
+  double distance = 1;           // 距离（公里）
+  int32 estimated_minutes = 2;   // 预估时长（分钟）
+}
+
+message GetEstimatedPriceResponse {
+  int32 code = 1;
+  string message = 2;
+  int64 price_cents = 3; // 价格（分）
+}

@@ -1,0 +1,278 @@
+syntax = "proto3";
+
+package wallet;
+
+option go_package = "exam/api/rpc;rpc";
+
+// 钱包服务
+service WalletService {
+  // 创建钱包
+  rpc CreateWallet(CreateWalletRequest) returns (CreateWalletResponse);
+  // 获取钱包信息
+  rpc GetWallet(GetWalletRequest) returns (GetWalletResponse);
+  // 充值
+  rpc Recharge(RechargeRequest) returns (RechargeResponse);
+  // 支付
+  rpc Pay(PayRequest) returns (PayResponse);
+  // 退款
+  rpc Refund(RefundRequest) returns (RefundResponse);
+  // 申请提现
+  rpc ApplyWithdrawal(ApplyWithdrawalRequest) returns (ApplyWithdrawalResponse);
+  // 获取交易记录
+  rpc GetTransactions(GetTransactionsRequest) returns (GetTransactionsResponse);
+  // 获取提现记录
+  rpc GetWithdrawals(GetWithdrawalsRequest) returns (GetWithdrawalsResponse);
+  // 设置支付密码
+  rpc SetPassword(SetPasswordRequest) returns (SetPasswordResponse);
+  // 验证支付密码
+  rpc VerifyPassword(VerifyPasswordRequest) returns (VerifyPasswordResponse);
+  // 冻结钱包
+  rpc FreezeWallet(FreezeWalletRequest) returns (FreezeWalletResponse);
+  // 解冻钱包
+  rpc UnfreezeWallet(UnfreezeWalletRequest) returns (UnfreezeWalletResponse);
+}
+
+// 钱包类型
+enum WalletType {
+  WALLET_TYPE_PASSENGER = 0;
+  WALLET_TYPE_DRIVER = 1;
+  WALLET_TYPE_PLATFORM = 2;
+}
+
+// 交易类型
+enum TransactionType {
+  TRANSACTION_TYPE_RECHARGE = 0;
+  TRANSACTION_TYPE_PAYMENT = 1;
+  TRANSACTION_TYPE_REFUND = 2;
+  TRANSACTION_TYPE_WITHDRAWAL = 3;
+  TRANSACTION_TYPE_INCOME = 4;
+  TRANSACTION_TYPE_BONUS = 5;
+  TRANSACTION_TYPE_PENALTY = 6;
+  TRANSACTION_TYPE_ADJUSTMENT = 7;
+}
+
+// 交易状态
+enum TransactionStatus {
+  TRANSACTION_STATUS_PENDING = 0;
+  TRANSACTION_STATUS_SUCCESS = 1;
+  TRANSACTION_STATUS_FAILED = 2;
+  TRANSACTION_STATUS_CANCELLED = 3;
+}
+
+// 创建钱包请求
+message CreateWalletRequest {
+  int64 user_id = 1;
+  WalletType user_type = 2;
+  string password = 3;
+}
+
+// 创建钱包响应
+message CreateWalletResponse {
+  bool success = 1;
+  string message = 2;
+  Wallet wallet = 3;
+}
+
+// 获取钱包请求
+message GetWalletRequest {
+  int64 user_id = 1;
+  WalletType user_type = 2;
+}
+
+// 获取钱包响应
+message GetWalletResponse {
+  bool success = 1;
+  string message = 2;
+  Wallet wallet = 3;
+}
+
+// 充值请求
+message RechargeRequest {
+  int64 wallet_id = 1;
+  int64 user_id = 2;
+  int64 amount = 3;  // 金额（分）
+  string payment_no = 4;
+  string description = 5;
+  string client_ip = 6;
+}
+
+// 充值响应
+message RechargeResponse {
+  bool success = 1;
+  string message = 2;
+  Transaction transaction = 3;
+}
+
+// 支付请求
+message PayRequest {
+  int64 wallet_id = 1;
+  int64 user_id = 2;
+  int64 amount = 3;  // 金额（分）
+  string order_no = 4;
+  string password = 5;
+  string description = 6;
+  string client_ip = 7;
+}
+
+// 支付响应
+message PayResponse {
+  bool success = 1;
+  string message = 2;
+  Transaction transaction = 3;
+}
+
+// 退款请求
+message RefundRequest {
+  int64 wallet_id = 1;
+  int64 user_id = 2;
+  int64 amount = 3;  // 金额（分）
+  string order_no = 4;
+  string payment_no = 5;
+  string description = 6;
+}
+
+// 退款响应
+message RefundResponse {
+  bool success = 1;
+  string message = 2;
+  Transaction transaction = 3;
+}
+
+// 申请提现请求
+message ApplyWithdrawalRequest {
+  int64 wallet_id = 1;
+  int64 user_id = 2;
+  int64 amount = 3;  // 金额（分）
+  string password = 4;
+  string bank_name = 5;
+  string bank_card_no = 6;
+  string account_name = 7;
+  string client_ip = 8;
+}
+
+// 申请提现响应
+message ApplyWithdrawalResponse {
+  bool success = 1;
+  string message = 2;
+  Withdrawal withdrawal = 3;
+}
+
+// 获取交易记录请求
+message GetTransactionsRequest {
+  int64 user_id = 1;
+  WalletType user_type = 2;
+  int32 page = 3;
+  int32 size = 4;
+}
+
+// 获取交易记录响应
+message GetTransactionsResponse {
+  bool success = 1;
+  string message = 2;
+  repeated Transaction transactions = 3;
+  int64 total = 4;
+}
+
+// 获取提现记录请求
+message GetWithdrawalsRequest {
+  int64 wallet_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+// 获取提现记录响应
+message GetWithdrawalsResponse {
+  bool success = 1;
+  string message = 2;
+  repeated Withdrawal withdrawals = 3;
+  int64 total = 4;
+}
+
+// 设置支付密码请求
+message SetPasswordRequest {
+  int64 wallet_id = 1;
+  string password = 2;
+}
+
+// 设置支付密码响应
+message SetPasswordResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 验证支付密码请求
+message VerifyPasswordRequest {
+  int64 wallet_id = 1;
+  string password = 2;
+}
+
+// 验证支付密码响应
+message VerifyPasswordResponse {
+  bool success = 1;
+  string message = 2;
+  bool valid = 3;
+}
+
+// 冻结钱包请求
+message FreezeWalletRequest {
+  int64 wallet_id = 1;
+}
+
+// 冻结钱包响应
+message FreezeWalletResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 解冻钱包请求
+message UnfreezeWalletRequest {
+  int64 wallet_id = 1;
+}
+
+// 解冻钱包响应
+message UnfreezeWalletResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// 钱包信息
+message Wallet {
+  int64 id = 1;
+  int64 user_id = 2;
+  WalletType user_type = 3;
+  double balance = 4;         // 余额（元）
+  double frozen_amount = 5;   // 冻结金额（元）
+  double total_recharge = 6;  // 累计充值（元）
+  double total_withdraw = 7;  // 累计提现（元）
+  double total_income = 8;    // 累计收入（元）
+  double total_expense = 9;   // 累计支出（元）
+  string status = 10;
+  int64 last_trans_at = 11;   // Unix时间戳
+  int64 created_at = 12;      // Unix时间戳
+}
+
+// 交易记录
+message Transaction {
+  int64 id = 1;
+  TransactionType type = 2;
+  double amount = 3;          // 金额（元）
+  double balance_before = 4;  // 交易前余额（元）
+  double balance_after = 5;   // 交易后余额（元）
+  TransactionStatus status = 6;
+  string order_no = 7;
+  string description = 8;
+  int64 trans_at = 9;         // Unix时间戳
+}
+
+// 提现记录
+message Withdrawal {
+  int64 id = 1;
+  double amount = 2;          // 提现金额（元）
+  double fee = 3;             // 手续费（元）
+  double actual_amount = 4;   // 实际到账金额（元）
+  string status = 5;
+  string bank_name = 6;
+  string bank_card_no = 7;    // 脱敏卡号
+  int64 applied_at = 8;       // Unix时间戳
+  int64 completed_at = 9;     // Unix时间戳
+}

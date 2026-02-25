@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+package driver;
+
+option go_package = "./;rpc";
+
+// DriverService 司机服务
+service DriverService {
+  // 司机注册
+  rpc RegisterDriver(RegisterDriverRequest) returns (RegisterDriverResponse);
+  
+  // 司机上线
+  rpc GoOnline(GoOnlineRequest) returns (GoOnlineResponse);
+  
+  // 司机下线
+  rpc GoOffline(GoOfflineRequest) returns (GoOfflineResponse);
+  
+  // 更新位置
+  rpc UpdateLocation(UpdateLocationRequest) returns (UpdateLocationResponse);
+  
+  // 获取司机信息
+  rpc GetDriver(GetDriverRequest) returns (GetDriverResponse);
+  
+  // 获取附近可用司机
+  rpc GetNearbyDrivers(GetNearbyDriversRequest) returns (GetNearbyDriversResponse);
+  
+  // 司机接单
+  rpc AcceptOrder(AcceptOrderRequest) returns (AcceptOrderResponse);
+  
+  // 司机完成订单
+  rpc CompleteOrder(CompleteOrderRequest) returns (CompleteOrderResponse);
+}
+
+// RegisterDriverRequest 司机注册请求
+message RegisterDriverRequest {
+  int64 user_id = 1;
+  string name = 2;
+  string phone = 3;
+  string id_card = 4;
+  string license_no = 5;
+  string plate_number = 6;
+  string car_type = 7;
+  string car_color = 8;
+}
+
+message RegisterDriverResponse {
+  int32 code = 1;
+  string message = 2;
+  DriverInfo driver = 3;
+}
+
+// GoOnlineRequest 上线请求
+message GoOnlineRequest {
+  int64 driver_id = 1;
+}
+
+message GoOnlineResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// GoOfflineRequest 下线请求
+message GoOfflineRequest {
+  int64 driver_id = 1;
+}
+
+message GoOfflineResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// UpdateLocationRequest 更新位置请求
+message UpdateLocationRequest {
+  int64 driver_id = 1;
+  double latitude = 2;
+  double longitude = 3;
+}
+
+message UpdateLocationResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// GetDriverRequest 获取司机请求
+message GetDriverRequest {
+  int64 driver_id = 1;
+}
+
+message GetDriverResponse {
+  int32 code = 1;
+  string message = 2;
+  DriverInfo driver = 3;
+}
+
+// GetNearbyDriversRequest 获取附近司机请求
+message GetNearbyDriversRequest {
+  double latitude = 1;
+  double longitude = 2;
+  double radius = 3; // 搜索半径（公里）
+  int32 limit = 4;   // 返回数量限制
+}
+
+message GetNearbyDriversResponse {
+  int32 code = 1;
+  string message = 2;
+  repeated DriverInfo drivers = 3;
+}
+
+// AcceptOrderRequest 接单请求
+message AcceptOrderRequest {
+  int64 driver_id = 1;
+  int64 order_id = 2;
+}
+
+message AcceptOrderResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// CompleteOrderRequest 完成订单请求
+message CompleteOrderRequest {
+  int64 driver_id = 1;
+  int64 order_id = 2;
+}
+
+message CompleteOrderResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+// DriverInfo 司机信息
+message DriverInfo {
+  int64 id = 1;
+  string driver_no = 2;
+  string name = 3;
+  string phone = 4;
+  string plate_number = 5;
+  string car_type = 6;
+  string car_color = 7;
+  string status = 8;
+  double rating = 9;
+  int32 total_orders = 10;
+  double latitude = 11;
+  double longitude = 12;
+}

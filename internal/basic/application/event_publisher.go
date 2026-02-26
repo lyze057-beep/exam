@@ -43,9 +43,17 @@ type EventPublisher interface {
 	PublishBillDisputed(ctx context.Context, bill *domain.Bill) error
 	PublishBillAdjusted(ctx context.Context, bill *domain.Bill) error
 	PublishBillFinalized(ctx context.Context, bill *domain.Bill) error
+	PublishBillRefunded(ctx context.Context, bill *domain.Bill) error
 
 	// 任务工单相关事件
 	PublishTaskCreated(ctx context.Context, task *domain.Task) error
 	PublishTaskCompleted(ctx context.Context, task *domain.Task) error
 	PublishTaskExpired(ctx context.Context, task *domain.Task) error
+
+	// 司机举报相关事件
+	PublishDriverComplaintCreated(ctx context.Context, complaintID int64, complaintNo string, orderID int64, passengerID int64, driverID int64, refundAmount int64) error
+	PublishDriverComplaintApproved(ctx context.Context, complaintID int64, complaintNo string, approvedAmount int64) error
+	PublishDriverComplaintRejected(ctx context.Context, complaintID int64, complaintNo string) error
+	PublishDriverComplaintRefunded(ctx context.Context, complaintID int64, complaintNo string, refundedAmount int64) error
+	PublishDriverComplaintCancelled(ctx context.Context, complaintID int64, complaintNo string) error
 }

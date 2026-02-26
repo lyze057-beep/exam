@@ -3,8 +3,11 @@ package application
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"6/work/exam/internal/basic/domain"
+
+	"github.com/google/uuid"
 )
 
 // EventPublisherService 事件发布服务
@@ -212,6 +215,36 @@ func (s *EventPublisherService) PublishBillFinalized(ctx context.Context, bill *
 		OrderID:     bill.OrderID,
 		OrderNo:     bill.OrderNo,
 		TotalAmount: bill.GetTotalAmountYuan(),
+	}
+
+	if s.eventStore != nil {
+		if err := s.eventStore.SaveEvent(ctx, event); err != nil {
+			return err
+		}
+	}
+
+	if s.eventBus != nil {
+		return s.eventBus.Publish(ctx, event)
+	}
+
+	return nil
+}
+
+// PublishBillRefunded 发布账单退款事件
+func (s *EventPublisherService) PublishBillRefunded(ctx context.Context, bill *domain.Bill) error {
+	event := &domain.BillRefundedEvent{
+		BaseEvent: domain.NewBaseEvent(
+			"bill_refunded",
+			fmt.Sprintf("%d", bill.ID),
+			"bill",
+			1,
+		),
+		BillNo:      bill.BillNo,
+		OrderID:     bill.OrderID,
+		OrderNo:     bill.OrderNo,
+		RefundNo:    bill.RefundNo,
+		RefundAmount: float64(bill.RefundAmount) / 100,
+		RefundReason: bill.RefundReason,
 	}
 
 	if s.eventStore != nil {
@@ -715,6 +748,126 @@ func (s *EventPublisherService) PublishTipPaid(ctx context.Context, tip *domain.
 		DriverID:    tip.DriverID,
 		Amount:      tip.GetAmountYuan(),
 		Message:     tip.Message,
+	}
+
+	if s.eventStore != nil {
+		if err := s.eventStore.SaveEvent(ctx, event); err != nil {
+			return err
+		}
+	}
+
+	if s.eventBus != nil {
+		return s.eventBus.Publish(ctx, event)
+	}
+
+	return nil
+}
+
+// PublishDriverComplaintCreated 发布司机举报创建事件
+func (s *EventPublisherService) PublishDriverComplaintCreated(ctx context.Context, complaintID int64, complaintNo string, orderID int64, passengerID int64, driverID int64, refundAmount int64) error {
+	event := &domain.BaseEvent{
+		EventID:       uuid.New().String(),
+		EventType:     "driver_complaint_created",
+		AggregateID:   fmt.Sprintf("%d", complaintID),
+		AggregateType: "driver_complaint",
+		Version:       1,
+		Timestamp:     time.Now(),
+	}
+
+	if s.eventStore != nil {
+		if err := s.eventStore.SaveEvent(ctx, event); err != nil {
+			return err
+		}
+	}
+
+	if s.eventBus != nil {
+		return s.eventBus.Publish(ctx, event)
+	}
+
+	return nil
+}
+
+// PublishDriverComplaintApproved 发布司机举报批准事件
+func (s *EventPublisherService) PublishDriverComplaintApproved(ctx context.Context, complaintID int64, complaintNo string, approvedAmount int64) error {
+	event := &domain.BaseEvent{
+		EventID:       uuid.New().String(),
+		EventType:     "driver_complaint_approved",
+		AggregateID:   fmt.Sprintf("%d", complaintID),
+		AggregateType: "driver_complaint",
+		Version:       1,
+		Timestamp:     time.Now(),
+	}
+
+	if s.eventStore != nil {
+		if err := s.eventStore.SaveEvent(ctx, event); err != nil {
+			return err
+		}
+	}
+
+	if s.eventBus != nil {
+		return s.eventBus.Publish(ctx, event)
+	}
+
+	return nil
+}
+
+// PublishDriverComplaintRejected 发布司机举报拒绝事件
+func (s *EventPublisherService) PublishDriverComplaintRejected(ctx context.Context, complaintID int64, complaintNo string) error {
+	event := &domain.BaseEvent{
+		EventID:       uuid.New().String(),
+		EventType:     "driver_complaint_rejected",
+		AggregateID:   fmt.Sprintf("%d", complaintID),
+		AggregateType: "driver_complaint",
+		Version:       1,
+		Timestamp:     time.Now(),
+	}
+
+	if s.eventStore != nil {
+		if err := s.eventStore.SaveEvent(ctx, event); err != nil {
+			return err
+		}
+	}
+
+	if s.eventBus != nil {
+		return s.eventBus.Publish(ctx, event)
+	}
+
+	return nil
+}
+
+// PublishDriverComplaintRefunded 发布司机举报退款事件
+func (s *EventPublisherService) PublishDriverComplaintRefunded(ctx context.Context, complaintID int64, complaintNo string, refundedAmount int64) error {
+	event := &domain.BaseEvent{
+		EventID:       uuid.New().String(),
+		EventType:     "driver_complaint_refunded",
+		AggregateID:   fmt.Sprintf("%d", complaintID),
+		AggregateType: "driver_complaint",
+		Version:       1,
+		Timestamp:     time.Now(),
+	}
+
+	if s.eventStore != nil {
+		if err := s.eventStore.SaveEvent(ctx, event); err != nil {
+			return err
+		}
+	}
+
+	if s.eventBus != nil {
+		return s.eventBus.Publish(ctx, event)
+	}
+
+	return nil
+}
+
+// PublishDriverComplaintCancelled 发布司机举报取消事件
+func (s *EventPublisherService) PublishDriverComplaintCancelled(ctx context.Context, complaintID int64, complaintNo string) error {
+	event := &domain.BaseEvent{
+		EventID:       uuid.New().String(),
+		EventType:     "driver_complaint_cancelled",
+		AggregateID:   fmt.Sprintf("%d", complaintID),
+		AggregateType: "driver_complaint",
+		Version:       1,
+		Timestamp:     time.Now(),
 	}
 
 	if s.eventStore != nil {

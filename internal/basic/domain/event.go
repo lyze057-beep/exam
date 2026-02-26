@@ -262,6 +262,17 @@ type BillFinalizedEvent struct {
 	TotalAmount float64 `json:"total_amount"`
 }
 
+// BillRefundedEvent 账单退款事件
+type BillRefundedEvent struct {
+	BaseEvent
+	BillNo       string  `json:"bill_no"`
+	OrderID      int64   `json:"order_id"`
+	OrderNo      string  `json:"order_no"`
+	RefundNo     string  `json:"refund_no"`
+	RefundAmount float64 `json:"refund_amount"`
+	RefundReason string  `json:"refund_reason"`
+}
+
 // TaskCreatedEvent 任务创建事件
 type TaskCreatedEvent struct {
 	BaseEvent

@@ -50,28 +50,33 @@ type CreateBillRequest struct {
 
 // BillDTO 账单DTO
 type BillDTO struct {
-	ID                   int64            `json:"id"`
-	BillNo               string           `json:"bill_no"`
-	OrderID              int64            `json:"order_id"`
-	OrderNo              string           `json:"order_no"`
+	ID                   int64              `json:"id"`
+	BillNo               string             `json:"bill_no"`
+	OrderID              int64              `json:"order_id"`
+	OrderNo              string             `json:"order_no"`
 	FareBreakdown        map[string]float64 `json:"fare_breakdown"`
-	TotalAmount          float64          `json:"total_amount"`
-	ActualDistance       float64          `json:"actual_distance"`
-	ActualDuration       int              `json:"actual_duration"`
-	PassengerConfirmed   bool             `json:"passenger_confirmed"`
-	PassengerConfirmedAt *time.Time       `json:"passenger_confirmed_at"`
-	PassengerComment     string           `json:"passenger_comment"`
-	PassengerDisputed    bool             `json:"passenger_disputed"`
-	DisputeReason        string           `json:"dispute_reason"`
-	DisputeStatus        string           `json:"dispute_status"`
-	DriverConfirmed      bool             `json:"driver_confirmed"`
-	DriverConfirmedAt    *time.Time       `json:"driver_confirmed_at"`
-	DriverComment        string           `json:"driver_comment"`
-	PlatformAdjusted     bool             `json:"platform_adjusted"`
-	AdjustedAmount       float64          `json:"adjusted_amount"`
-	AdjustmentReason     string           `json:"adjustment_reason"`
-	Status               string           `json:"status"`
-	CreatedAt            time.Time        `json:"created_at"`
+	TotalAmount          float64            `json:"total_amount"`
+	ActualDistance       float64            `json:"actual_distance"`
+	ActualDuration       int                `json:"actual_duration"`
+	PassengerConfirmed   bool               `json:"passenger_confirmed"`
+	PassengerConfirmedAt *time.Time         `json:"passenger_confirmed_at"`
+	PassengerComment     string             `json:"passenger_comment"`
+	PassengerDisputed    bool               `json:"passenger_disputed"`
+	DisputeReason        string             `json:"dispute_reason"`
+	DisputeStatus        string             `json:"dispute_status"`
+	DriverConfirmed      bool               `json:"driver_confirmed"`
+	DriverConfirmedAt    *time.Time         `json:"driver_confirmed_at"`
+	DriverComment        string             `json:"driver_comment"`
+	PlatformAdjusted     bool               `json:"platform_adjusted"`
+	AdjustedAmount       float64            `json:"adjusted_amount"`
+	AdjustmentReason     string             `json:"adjustment_reason"`
+	Refunded             bool               `json:"refunded"`
+	RefundAmount         float64            `json:"refund_amount"`
+	RefundReason         string             `json:"refund_reason"`
+	RefundedAt           *time.Time         `json:"refunded_at"`
+	RefundNo             string             `json:"refund_no"`
+	Status               string             `json:"status"`
+	CreatedAt            time.Time          `json:"created_at"`
 }
 
 // ConfirmBillRequest 确认账单请求
@@ -87,6 +92,15 @@ type DisputeBillRequest struct {
 	BillID int64  `json:"bill_id"`
 	UserID int64  `json:"user_id"`
 	Reason string `json:"reason"`
+}
+
+// RefundBillRequest 退款账单请求
+type RefundBillRequest struct {
+	BillID     int64  `json:"bill_id"`
+	UserID     int64  `json:"user_id"`
+	Amount     int64  `json:"amount"`      // 退款金额（分）
+	Reason     string `json:"reason"`      // 退款原因
+	RefundType string `json:"refund_type"` // 退款类型: full, partial
 }
 
 // CreateBill 创建账单
@@ -314,6 +328,59 @@ func (s *BillAppService) FinalizeBill(ctx context.Context, billID int64) (*BillD
 	return s.toBillDTO(bill), nil
 }
 
+// RefundBill 退款账单
+func (s *BillAppService) RefundBill(ctx context.Context, req *RefundBillRequest) (*BillDTO, error) {
+	bill, err := s.billRepo.GetByID(ctx, req.BillID)
+	if err != nil {
+		return nil, err
+	}
+	if bill == nil {
+		return nil, domain.ErrBillNotFound
+	}
+
+	order, err := s.orderRepo.GetByID(ctx, bill.OrderID)
+	if err != nil {
+		return nil, err
+	}
+
+	if order.PassengerID != req.UserID {
+		return nil, fmt.Errorf("无权对该账单进行退款")
+	}
+
+	if !bill.CanRefund() {
+		return nil, fmt.Errorf("该账单当前状态不支持退款")
+	}
+
+	refundAmount := req.Amount
+	if req.RefundType == "full" {
+		refundAmount = bill.TotalAmount
+	}
+
+	if refundAmount <= 0 {
+		return nil, fmt.Errorf("退款金额必须大于0")
+	}
+
+	if refundAmount > bill.TotalAmount {
+		return nil, fmt.Errorf("退款金额不能超过账单总金额")
+	}
+
+	refundNo := fmt.Sprintf("REF%s%d", time.Now().Format("20060102150405"), time.Now().Nanosecond()/1000)
+
+	if err := bill.Refund(refundNo, refundAmount, req.Reason); err != nil {
+		return nil, err
+	}
+
+	if err := s.billRepo.Update(ctx, bill); err != nil {
+		return nil, err
+	}
+
+	if s.eventPublisher != nil {
+		_ = s.eventPublisher.PublishBillRefunded(ctx, bill)
+	}
+
+	return s.toBillDTO(bill), nil
+}
+
 // GetPassengerBills 获取乘客的账单列表
 func (s *BillAppService) GetPassengerBills(ctx context.Context, passengerID int64, status string, page, size int) ([]*BillDTO, int64, error) {
 	if page < 1 {
@@ -412,6 +479,11 @@ func (s *BillAppService) toBillDTO(bill *domain.Bill) *BillDTO {
 		PlatformAdjusted:     bill.PlatformAdjusted,
 		AdjustedAmount:       float64(bill.AdjustedAmount) / 100,
 		AdjustmentReason:     bill.AdjustmentReason,
+		Refunded:             bill.Refunded,
+		RefundAmount:         float64(bill.RefundAmount) / 100,
+		RefundReason:         bill.RefundReason,
+		RefundedAt:           bill.RefundedAt,
+		RefundNo:             bill.RefundNo,
 		Status:               bill.Status,
 		CreatedAt:            bill.CreatedAt,
 	}
